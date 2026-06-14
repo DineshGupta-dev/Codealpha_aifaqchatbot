@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI FAQ Assistant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>FAQ Assistant</span>
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <p class="version">v1.0</p>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="chat-wrapper">
+            <!-- Header -->
+            <div class="chat-header">
+                <div class="header-left">
+                    <h1>AI Assistant</h1>
+                    <span class="status-badge">
+                        <span class="status-dot"></span>
+                        Active
+                    </span>
+                </div>
+                <div class="header-right">
+                    <button class="icon-btn" title="Clear chat">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                    <button class="icon-btn" title="Settings">
+                        <i class="fas fa-sliders-h"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Container -->
+            <div id="chat-box" class="chat-box">
+                <div class="welcome-section">
+                    <div class="welcome-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <h2>Welcome to AI Assistant</h2>
+                    <p>Ask me anything about our products and services. I'm here to help!</p>
+                </div>
+                <div class="message bot-message">
+                    <div class="message-avatar bot-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-bubble">
+                        <p>Hi there! 👋 How can I assist you today?</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-section">
+                <div class="input-container">
+                    <input
+                        type="text"
+                        id="user-input"
+                        placeholder="Type your question..."
+                        autocomplete="off"
+                    >
+                    <button class="send-btn" onclick="sendMessage()" title="Send message">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+                <p class="hint-text">Press <kbd>Enter</kbd> to send</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function addMessage(message, className, isBot = false) {
+            let chatBox = document.getElementById("chat-box");
+            let messageDiv = document.createElement("div");
+            messageDiv.classList.add("message");
+            messageDiv.classList.add(className);
+
+            if (isBot) {
+                messageDiv.innerHTML = `
+                    <div class="message-avatar bot-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-bubble">
+                        <p>${message}</p>
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="message-bubble">
+                        <p>${message}</p>
+                    </div>
+                    <div class="message-avatar user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                `;
+            }
+
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function showTyping() {
+            let chatBox = document.getElementById("chat-box");
+            let typingDiv = document.createElement("div");
+            typingDiv.classList.add("message");
+            typingDiv.classList.add("bot-message");
+            typingDiv.id = "typing";
+            typingDiv.innerHTML = `
+                <div class="message-avatar bot-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-bubble">
+                    <div class="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+            chatBox.appendChild(typingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function removeTyping() {
+            let typing = document.getElementById("typing");
+            if (typing) {
+                typing.remove();
+            }
+        }
+
+        async function sendMessage() {
+            let input = document.getElementById("user-input");
+            let message = input.value.trim();
+
+            if (message === "") return;
+
+            addMessage(message, "user-message", false);
+            input.value = "";
+            input.focus();
+
+            showTyping();
+
+            try {
+                let response = await fetch("/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message: message
+                    })
+                });
+
+                let data = await response.json();
+
+                setTimeout(() => {
+                    removeTyping();
+                    addMessage(data.response, "bot-message", true);
+                }, 600);
+            } catch (error) {
+                removeTyping();
+                addMessage("Sorry, there was an error processing your request.", "bot-message", true);
+            }
+        }
+
+        document.getElementById("user-input").addEventListener("keypress", function(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Focus input on load
+        document.getElementById("user-input").focus();
+    </script>
+</body>
+
+</html>
+        typing.remove();
+    }
+}
+
+async function sendMessage(){
+
+    let input = document.getElementById("user-input");
+
+    let message = input.value.trim();
+
+    if(message === "") return;
+
+    // USER MESSAGE
+    addMessage(message, "user-msg", "You");
+
+    input.value = "";
+
+    // SHOW TYPING
+    showTyping();
+
+    let response = await fetch("/chat", {
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            message:message
+        })
+
+    });
+
+    let data = await response.json();
+
+    setTimeout(() => {
+
+        removeTyping();
+
+        // BOT MESSAGE
+        addMessage(data.response, "bot-msg", "Chatbot");
+
+    }, 1000);
+}
+
+document.getElementById("user-input")
+.addEventListener("keypress", function(e){
+
+    if(e.key === "Enter"){
+        sendMessage();
+    }
+
+});
+
+</script>
+
+</body>
+</html>
